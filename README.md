@@ -2,11 +2,11 @@
 
 ## About Dataset
 
-This project analyzes real Near-Earth Object (NEO) close-approach telemetry pulled from the official NASA NeoWs (Near Earth Object Web Service) REST API across 6 consecutive 7-day paginated windows (42 days total, 222 unique asteroid close approaches). Raw values from the API include estimated diameter bounds in meters, miss distance in kilometers, relative velocity in kilometers per hour, absolute magnitude ($H$), orbiting body, and NASA's Potentially Hazardous Asteroid (PHA) flag.
+This project analyzes real Near-Earth Object (NEO) close-approach telemetry pulled from the official NASA NeoWs (Near Earth Object Web Service) REST API across 12 consecutive 7-day paginated windows (84 days total, 412 unique asteroid close approaches). Raw values from the API include estimated diameter bounds in meters, miss distance in kilometers, relative velocity in kilometers per hour, absolute magnitude ($H$), orbiting body, and NASA's Potentially Hazardous Asteroid (PHA) flag.
 
 A key domain detail in NASA's NeoWs data is that asteroid diameter is reported as an uncertain range (`diameter_min_m` to `diameter_max_m`) derived from brightness rather than a single exact measurement, and `miss_km` is normalized into lunar distances ($\text{miss\_km} / 384{,}400$) so proximity is immediately interpretable. In addition, the PHA classification reflects orbital proximity and size thresholds rather than an impact prediction.
 
-In the notebook workflow, we preprocess numerical and categorical features with `StandardScaler` and `OneHotEncoder` inside a scikit-learn `ColumnTransformer`, compare regularized linear models (Ridge L2 and Lasso L1 logistic regression), tree ensembles, KNN, SVC, Gaussian Naive Bayes, XGBoost, and a PyTorch LSTM, and export only the single best generalized pipeline to `asteroid_model.pkl` alongside `cleaned_asteroids.csv`.
+In the notebook workflow, we preprocess numerical and categorical features with `StandardScaler` and `OneHotEncoder` inside a scikit-learn `ColumnTransformer`, compare logistic regression (unregularized and with Ridge L2 / Lasso L1 regularization), tree ensembles, KNN, SVC, Gaussian Naive Bayes, XGBoost, and a PyTorch LSTM, and export only the single best generalized pipeline to `asteroid_model.pkl` alongside `cleaned_asteroids.csv`.
 
 ## Dataset Features
 
@@ -39,9 +39,13 @@ In the notebook workflow, we preprocess numerical and categorical features with 
 
 ## Dataset Characteristics
 
-- **Source:** Official NASA NeoWs Feed API (`https://api.nasa.gov/neo/rest/v1/feed`), pulled across 6 weekly windows ending `2026-10-18`.
-- **Records:** 222 close-approach asteroid observations (196 non-hazardous, 26 potentially hazardous).
+- **Source:** Official NASA NeoWs Feed API (`https://api.nasa.gov/neo/rest/v1/feed`), pulled across 12 weekly windows ending `2026-10-18`.
+- **Records:** 412 close-approach asteroid observations (362 non-hazardous, 50 potentially hazardous).
 - **Format:** Tabular CSV (`data/neo_asteroids_raw.csv` and `cleaned_asteroids.csv`) with zero missing target labels.
 - **Domain:** Planetary defense and orbital telemetry.
 
 This project pairs reproducible notebook-first cleaning and model selection in `EDA.ipynb` with an interactive dashboard in `app.py`.
+
+## Live App
+
+Explore the deployed interactive dashboard on Streamlit Community Cloud: https://nasaasteroidhazardtracker-cxqrbz9b28izum5jey6f9m.streamlit.app/
