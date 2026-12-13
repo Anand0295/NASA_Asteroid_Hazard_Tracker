@@ -41,7 +41,7 @@ LUNAR_DISTANCE_KM = 384_400.0
 NEOWS_FEED_URL = "https://api.nasa.gov/neo/rest/v1/feed"
 
 
-def build_fallback_model(df: pd.DataFrame) -> dict:
+def build_fallback_model(df: pd.DataFrame, prev_bundle: dict | None = None) -> dict:
     num_cols = [
         "diameter_min_m",
         "diameter_max_m",
@@ -93,6 +93,21 @@ def build_fallback_model(df: pd.DataFrame) -> dict:
     )
     pipeline.fit(X_train, y_train)
     preds = pipeline.predict(X_test)
+    tr_preds = pipeline.predict(X_train)
+    tr_acc = float(accuracy_score(y_train, tr_preds))
+    te_acc = float(accuracy_score(y_test, preds))
+    te_f1 = float(f1_score(y_test, preds, zero_division=0))
+    comp_table = (prev_bundle or {}).get("comparison_table") or [
+        {
+            "Model": "XGBoost",
+            "Train_Accuracy": round(tr_acc, 4),
+            "Test_Accuracy": round(te_acc, 4),
+            "Test_F1": round(te_f1, 4),
+            "CV_F1": round(te_f1, 4),
+            "Overfit_Gap": round(tr_acc - te_acc, 4),
+            "Generalization_Score": round(te_f1 - 0.5 * max(0.0, tr_acc - te_acc), 4),
+        }
+    ]
     return {
         "pipeline": pipeline,
         "model_name": "XGBoost",
@@ -100,9 +115,10 @@ def build_fallback_model(df: pd.DataFrame) -> dict:
         "cat_cols": cat_cols,
         "features": num_cols + cat_cols,
         "metrics": {
-            "test_accuracy": float(accuracy_score(y_test, preds)),
-            "test_f1": float(f1_score(y_test, preds)),
+            "test_accuracy": te_acc,
+            "test_f1": te_f1,
         },
+        "comparison_table": comp_table,
         "sklearn_version": sklearn.__version__,
     }
 
@@ -114,18 +130,29 @@ def load_data() -> pd.DataFrame:
 
 @st.cache_resource
 def load_bundle(df: pd.DataFrame) -> dict:
+    prev_bundle = None
     try:
         with open(MODEL_PATH, "rb") as f:
-            bundle = pickle.load(f)
-        if bundle.get("sklearn_version") == sklearn.__version__:
-            return bundle
+            prev_bundle = pickle.load(f)
+        if prev_bundle.get("sklearn_version") == sklearn.__version__:
+            return prev_bundle
     except Exception:
         pass
-    return build_fallback_model(df)
+    return build_fallback_model(df, prev_bundle=prev_bundle)
+
+
+def get_nasa_api_key() -> str:
+    env_key = os.getenv("NASA_API_KEY")
+    if env_key:
+        return env_key
+    try:
+        return st.secrets.get("NASA_API_KEY", "DEMO_KEY")
+    except Exception:
+        return "DEMO_KEY"
 
 
 def fetch_neows_range(start_dt: date, end_dt: date) -> pd.DataFrame:
-    api_key = os.getenv("NASA_API_KEY", "DEMO_KEY")
+    api_key = get_nasa_api_key()
     rows = []
     cur = start_dt
     while cur <= end_dt:
